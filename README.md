@@ -4,6 +4,9 @@ A local web dashboard for a [`repo-fleet`](https://github.com/MC-intel/repo-flee
 glance, drill into one, and run the safe operations without leaving the browser. No build step, no
 third-party packages (Python standard library + one 30 KB HTML file).
 
+This began as a desktop tool I used to look at my own ~110 repositories, and the bugs I hit using it (unreadable
+tile labels, a refresh that erased what I was typing) are written up in [docs/FIELD-NOTES.md](docs/FIELD-NOTES.md).
+
 | Map | Repos table |
 |---|---|
 | ![treemap of 15 demo repositories sized by commit count and coloured by class](docs/map.png) | ![sortable table with status chips](docs/repos.png) |
