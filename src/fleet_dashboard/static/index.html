@@ -1,0 +1,374 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Repo Fleet Dashboard</title>
+<style>
+:root{
+  color-scheme: light;
+  --bg:#f4f3f0; --surface:#fcfcfb; --surface-2:#f0efec; --line:#dcdad4; --grid:#e8e6e0;
+  --ink:#0b0b0b; --ink-2:#52514e; --ink-3:#7a7873;
+  --c-1:#2a78d6; --c-2:#eb6834; --c-3:#1baf7a; --c-4:#eda100;
+  --accent:#2a78d6; --good:#0b7a48; --warn:#9a5b00; --bad:#b3261e;
+  --f1:#0d366b; --f2:#184f95; --f3:#2a78d6; --f4:#86b6ef; --f5:#cde2fb;
+}
+@media (prefers-color-scheme: dark){
+  :root:where(:not([data-theme="light"])){
+    color-scheme: dark;
+    --bg:#121211; --surface:#1a1a19; --surface-2:#232321; --line:#363633; --grid:#2a2a28;
+    --ink:#f0efec; --ink-2:#c3c2b7; --ink-3:#98978d;
+    --c-1:#3987e5; --c-2:#d95926; --c-3:#199e70; --c-4:#c98500;
+    --accent:#3987e5; --good:#4cc38a; --warn:#e0a030; --bad:#f0857d;
+    --f1:#cde2fb; --f2:#86b6ef; --f3:#3987e5; --f4:#256abf; --f5:#184f95;
+  }
+}
+:root[data-theme="dark"]{
+  color-scheme: dark;
+  --bg:#121211; --surface:#1a1a19; --surface-2:#232321; --line:#363633; --grid:#2a2a28;
+  --ink:#f0efec; --ink-2:#c3c2b7; --ink-3:#98978d;
+  --c-1:#3987e5; --c-2:#d95926; --c-3:#199e70; --c-4:#c98500;
+  --accent:#3987e5; --good:#4cc38a; --warn:#e0a030; --bad:#f0857d;
+  --f1:#cde2fb; --f2:#86b6ef; --f3:#3987e5; --f4:#256abf; --f5:#184f95;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:14px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;display:flex;flex-direction:column;overflow:hidden}
+button,input,select,textarea{font:inherit;color:inherit}
+button{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:5px 11px;cursor:pointer}
+button:hover:not(:disabled){border-color:var(--ink-3)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,.tile:focus-visible,tr:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--surface);border-bottom:1px solid var(--line);flex-wrap:wrap}
+h1{font-size:16px;margin:0;font-weight:650;letter-spacing:.2px}
+nav{display:flex;gap:4px}
+nav button{border:0;background:none;padding:6px 12px;border-radius:8px;color:var(--ink-2)}
+nav button[aria-selected="true"]{background:var(--surface-2);color:var(--ink);font-weight:600}
+.sp{flex:1}
+#q{width:240px;padding:6px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+#main{flex:1;display:flex;min-height:0}
+#view{flex:1;overflow:auto;padding:16px;min-width:0}
+#drawer{width:560px;max-width:48vw;border-left:1px solid var(--line);background:var(--surface);display:none;flex-direction:column;min-height:0}
+#drawer.open{display:flex}
+#console{border-top:1px solid var(--line);background:var(--surface);max-height:34vh;display:none;flex-direction:column}
+#console.open{display:flex}
+#console pre{margin:0;padding:8px 14px;overflow:auto;font:12px/1.4 ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;flex:1}
+#console .bar{display:flex;gap:10px;align-items:center;padding:6px 14px;border-bottom:1px solid var(--line);color:var(--ink-2)}
+.chip{display:inline-flex;align-items:center;gap:5px;padding:1px 9px;border-radius:999px;border:1px solid var(--line);font-size:12px;color:var(--ink-2);background:var(--surface);white-space:nowrap}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.dot{width:9px;height:9px;border-radius:50%;display:inline-block;flex:none}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px 14px}
+.card .k{color:var(--ink-3);font-size:12px}.card .v{font-size:20px;font-weight:650}.card .s{color:var(--ink-2);font-size:12px}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin-bottom:14px}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.muted{color:var(--ink-2)}.small{font-size:12px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:6px 10px;border-bottom:1px solid var(--grid);white-space:nowrap}
+th{position:sticky;top:0;background:var(--surface);cursor:pointer;color:var(--ink-2);font-weight:600;user-select:none;z-index:1}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
+td.wrap{white-space:normal;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+/* treemap */
+#tm{position:relative;width:100%;height:calc(100vh - 230px);min-height:420px;background:var(--surface);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.grp{position:absolute;font-size:12px;font-weight:650;color:var(--ink);padding:3px 6px;display:flex;gap:6px;align-items:center;white-space:nowrap;overflow:hidden}
+.tile{position:absolute;border-radius:5px;overflow:hidden;padding:4px 6px;font-size:12px;line-height:1.2;cursor:pointer;border:0;text-align:left;display:block}
+.tile b{display:block;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.tile i{font-style:normal;opacity:.85;font-size:11px}
+.tile .g{position:absolute;right:4px;top:3px;font-size:11px;font-weight:700}
+.tile.sel{box-shadow:0 0 0 2px var(--ink) inset}
+.legend{display:flex;gap:14px;flex-wrap:wrap;align-items:center}
+.ramp{display:inline-flex;align-items:center;gap:6px}.ramp span.sw{width:22px;height:12px;border-radius:2px;display:inline-block}
+#tip{position:fixed;pointer-events:none;background:var(--ink);color:var(--bg);padding:6px 9px;border-radius:7px;font-size:12px;max-width:360px;display:none;z-index:50;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+/* drawer */
+.dh{padding:12px 16px;border-bottom:1px solid var(--line)}
+.dh h2{margin:0 0 4px;font-size:17px;word-break:break-all}
+.tabs{display:flex;gap:2px;border-bottom:1px solid var(--line);padding:0 10px}
+.tabs button{border:0;border-bottom:2px solid transparent;border-radius:0;background:none;padding:8px 12px;color:var(--ink-2)}
+.tabs button[aria-selected="true"]{border-color:var(--accent);color:var(--ink);font-weight:600}
+.db{flex:1;overflow:auto;padding:12px 16px;min-height:0}
+pre.code{background:var(--surface-2);border-radius:8px;padding:10px;overflow:auto;font:12px/1.45 ui-monospace,Menlo,Consolas,monospace;white-space:pre}
+.md h1,.md h2,.md h3{margin:14px 0 6px}.md h1{font-size:18px}.md h2{font-size:15px}.md h3{font-size:14px}
+.md p{margin:6px 0}.md ul{margin:6px 0;padding-left:20px}.md code{background:var(--surface-2);padding:0 4px;border-radius:4px;font:12px ui-monospace,Menlo,monospace}
+.md pre{background:var(--surface-2);border-radius:8px;padding:8px;overflow:auto;font:12px/1.4 ui-monospace,Menlo,monospace}
+.md blockquote{margin:6px 0;padding:2px 12px;border-left:3px solid var(--line);color:var(--ink-2)}
+.cm{display:grid;grid-template-columns:70px 1fr auto;gap:2px 10px;padding:5px 0;border-bottom:1px solid var(--grid)}
+.cm .h{font:12px ui-monospace,monospace;color:var(--ink-3)}
+.ft{display:flex;flex-direction:column;gap:0}
+.ft div{padding:2px 4px;cursor:pointer;font:12px ui-monospace,Menlo,monospace;border-radius:4px;word-break:break-all}.ft div:hover{background:var(--surface-2)}
+.two{display:grid;grid-template-columns:minmax(280px,1fr) minmax(300px,1.3fr);gap:14px}
+@media (max-width:1100px){.two{grid-template-columns:1fr}#drawer{max-width:100vw;width:100vw;position:fixed;inset:0;z-index:20}}
+.ent{padding:8px 10px;border-radius:8px;cursor:pointer;border:1px solid transparent}.ent:hover{background:var(--surface-2)}.ent.sel{border-color:var(--line);background:var(--surface-2)}
+.ent .t{font-weight:600}.ent .d{font-size:12px;color:var(--ink-3)}
+input[type=text],textarea{width:100%;padding:6px 9px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+textarea{min-height:90px;resize:vertical}
+svg text{fill:var(--ink)}svg .t2{fill:var(--ink-2)}
+.node rect{fill:var(--surface);stroke:var(--line);stroke-width:1.5}
+.node.sel rect{stroke:var(--accent);stroke-width:2.5}
+.node{cursor:pointer}
+.retired rect{stroke-dasharray:5 4;fill:var(--surface-2)}
+.empty{padding:30px;text-align:center;color:var(--ink-3)}
+</style>
+</head>
+<body data-palette="#2a78d6,#eb6834,#1baf7a,#eda100">
+<header>
+  <h1>Repo Fleet Dashboard</h1>
+  <nav role="tablist" id="nav">
+    <button role="tab" data-tab="map">Map</button>
+    <button role="tab" data-tab="repos">Repos</button>
+  </nav>
+  <span class="sp"></span>
+  <input id="q" type="search" placeholder="Filter repos…  ( / )" aria-label="Filter repos">
+  <button id="btnRefresh" title="Rescan all repos">Rescan</button>
+  <button id="btnSync" title="Run repo-fleet all: pull + bundle">Sync all</button>
+  <button id="btnTheme" title="Toggle light/dark" aria-label="Toggle theme">Theme</button>
+</header>
+<div id="main">
+  <div id="view" tabindex="-1"></div>
+  <aside id="drawer" aria-label="Repo details"></aside>
+</div>
+<section id="console" aria-live="polite"><div class="bar"><b id="cTitle"></b><span id="cState" class="muted"></span><span class="sp"></span><button id="cClose">Close</button></div><pre id="cOut"></pre></section>
+<div id="tip" role="tooltip"></div>
+
+<script>
+"use strict";
+const $ = (s, r=document) => r.querySelector(s);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let CLS = {}, ORDER = [];   // filled from /api/repos: classes in config order -> fixed palette slots --c-1..--c-4
+const css = v => getComputedStyle(document.documentElement).getPropertyValue(v).trim();
+const st = {tab:"map", repos:[], now:0, q:"", size:"commits", color:"class", sort:{k:"last_ts", dir:-1}, only:new Set(), sel:null, det:null, dtab:"readme"};
+const tryLS = (k, v) => { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch(e) {} };
+
+/* ---------- helpers ---------- */
+async function api(path, opt) {
+  const r = await fetch(path, opt);
+  if (!r.ok) throw new Error((await r.json().catch(()=>({}))).error || r.statusText);
+  return r.json();
+}
+const post = body => api("/api/action", {method:"POST", headers:{"Content-Type":"application/json","X-Nav":"1"}, body:JSON.stringify(body)});
+const ago = ts => { if (!ts) return "never"; const s = Math.max(0, Date.now()/1000 - ts);
+  if (s < 90) return "just now"; if (s < 5400) return Math.round(s/60)+" min ago"; if (s < 129600) return Math.round(s/3600)+" h ago";
+  if (s < 86400*60) return Math.round(s/86400)+" d ago"; if (s < 86400*700) return Math.round(s/86400/30)+" mo ago"; return (s/86400/365).toFixed(1)+" y ago"; };
+const kb = n => n < 1024 ? n+" KB" : n < 1048576 ? (n/1024).toFixed(1)+" MB" : (n/1048576).toFixed(1)+" GB";
+const dayStr = ts => new Date(ts*1000).toISOString().slice(0,10);
+function statusChips(d) {
+  const o = [];
+  if (d.dirty) o.push(`<span class="chip" title="uncommitted changes">● ${d.dirty} changed</span>`);
+  if (d.ahead) o.push(`<span class="chip" title="commits not pushed">↑ ${d.ahead} ahead</span>`);
+  if (d.behind) o.push(`<span class="chip" title="upstream has newer commits">↓ ${d.behind} behind</span>`);
+  if (!d.remote) o.push(d.local_only ? `<span class="chip" title="no remote by design">local only</span>` : `<span class="chip" title="no remote configured">∅ no remote</span>`);
+  if (d.empty) o.push(`<span class="chip">empty</span>`);
+  if (!o.length) o.push(`<span class="chip">✓ clean</span>`);
+  return o.join(" ");
+}
+function glyphs(d) { let g = ""; if (d.dirty) g += "●"; if (d.ahead) g += "↑"; if (d.behind) g += "↓"; if (!d.remote && !d.local_only) g += "∅"; return g; }
+const ageBucket = ts => { const dd = (Date.now()/1000 - ts)/86400; return !ts ? 5 : dd <= 7 ? 1 : dd <= 30 ? 2 : dd <= 90 ? 3 : dd <= 365 ? 4 : 5; };
+const AGE_LABEL = ["", "≤ 7 days", "≤ 30 days", "≤ 90 days", "≤ 1 year", "older / empty"];
+function lum(hex) { const m = hex.replace("#",""); const f = i => { const c = parseInt(m.substr(i,2),16)/255; return c <= .03928 ? c/12.92 : Math.pow((c+.055)/1.055, 2.4); };
+  return .2126*f(0)+.7152*f(2)+.0722*f(4); }
+const inkOn = hex => { if (!hex.startsWith("#")) return "#ffffff"; const L = lum(hex); return (L + .05) / .05 >= 1.05 / (L + .05) ? "#0b0b0b" : "#ffffff"; };
+
+function visible() {
+  const q = st.q.trim().toLowerCase();
+  return st.repos.filter(d => (!q || (d.name+" "+d.cls+" "+(d.last_msg||"")+" "+(d.remote||"")).toLowerCase().includes(q)) &&
+    (!st.only.size || [...st.only].every(f => f === "attention" ? d.attention.length : f === "noremote" ? !d.remote : d.cls === f)));
+}
+
+/* ---------- tooltip ---------- */
+const tip = $("#tip");
+function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block"; const w = tip.offsetWidth, h = tip.offsetHeight;
+  tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + "px"; tip.style.top = Math.min(e.clientY + 14, innerHeight - h - 8) + "px"; }
+const hideTip = () => tip.style.display = "none";
+const tipHtml = d => `<b>${esc(d.name)}</b> · ${CLS[d.cls].label}<br>${d.empty ? "empty repository" : `${d.commits} commits · ${kb(d.size_kb)} · ${d.branches} refs<br>last: ${ago(d.last_ts)} — ${esc((d.last_msg||"").slice(0,70))}`}<br>${esc([d.dirty&&d.dirty+" changed", d.ahead&&"↑"+d.ahead, d.behind&&"↓"+d.behind, !d.remote&&(d.bundle_only?"bundle-only":"no remote")].filter(Boolean).join(" · ") || "clean")}`;
+
+/* ---------- treemap ---------- */
+function squarify(items, x, y, w, h) {
+  const out = [], tot = items.reduce((s,i)=>s+i.v, 0); if (!tot || w <= 0 || h <= 0) return out;
+  const sc = w*h/tot; let rest = items.map(i => ({...i, a:i.v*sc})).sort((a,b) => b.a - a.a);
+  const worst = (row, side) => { const s = row.reduce((t,r)=>t+r.a,0); let mx = 0, mn = Infinity; row.forEach(r => { mx = Math.max(mx, r.a); mn = Math.min(mn, r.a); });
+    return Math.max(side*side*mx/(s*s), s*s/(side*side*mn)); };
+  while (rest.length) {
+    const side = Math.min(w, h); let row = [rest[0]], i = 1;
+    while (i < rest.length && worst([...row, rest[i]], side) <= worst(row, side)) row.push(rest[i++]);
+    rest = rest.slice(row.length);
+    const s = row.reduce((t,r)=>t+r.a,0);
+    if (w >= h) { const rw = s/h; let yy = y; row.forEach(r => { const rh = r.a/rw; out.push({...r, x, y:yy, w:rw, h:rh}); yy += rh; }); x += rw; w -= rw; }
+    else { const rh = s/w; let xx = x; row.forEach(r => { const rw = r.a/rh; out.push({...r, x:xx, y, w:rw, h:rh}); xx += rw; }); y += rh; h -= rh; }
+  }
+  return out;
+}
+const weight = d => st.size === "equal" ? 1 : st.size === "disk" ? Math.log10(d.size_kb + 20) : Math.sqrt(Math.max(1, d.commits) + 2);
+function drawMap() {
+  const box = $("#tm"); if (!box) return;
+  const W = box.clientWidth, Hh = box.clientHeight; box.innerHTML = "";
+  const rs = visible(); if (!rs.length) { box.innerHTML = '<div class="empty">No repos match the filter.</div>'; return; }
+  const groups = ORDER.map(c => ({c, items: rs.filter(d => d.cls === c)})).filter(g => g.items.length)
+    .map(g => ({...g, v: g.items.reduce((s,d)=>s+weight(d), 0)}));
+  const gl = squarify(groups.map(g => ({v:g.v, g})), 0, 0, W, Hh);
+  gl.forEach(cell => {
+    const g = cell.g, col = css(CLS[g.c].v);
+    const hd = document.createElement("div"); hd.className = "grp"; hd.style.cssText = `left:${cell.x+2}px;top:${cell.y+2}px;width:${cell.w-4}px`;
+    hd.innerHTML = `<span class="dot" style="background:${col}"></span>${esc(CLS[g.c].label)} · ${g.items.length}`; box.appendChild(hd);
+    const inner = squarify(g.items.map(d => ({v:weight(d), d})), cell.x+2, cell.y+24, cell.w-4, cell.h-26);
+    inner.forEach(t => {
+      const d = t.d; let fill = col;
+      if (st.color === "fresh") fill = css("--f" + ageBucket(d.last_ts));
+      const el = document.createElement("button"); el.className = "tile" + (st.sel === d.id ? " sel" : "");
+      el.style.cssText = `left:${t.x+1}px;top:${t.y+1}px;width:${Math.max(2,t.w-2)}px;height:${Math.max(2,t.h-2)}px;background:${fill};color:${inkOn(fill)}`;
+      const showName = t.w > 52 && t.h > 26, showSub = t.w > 90 && t.h > 44;
+      el.innerHTML = (showName ? `<b>${esc(d.name)}</b>` : "") + (showSub ? `<i>${d.empty ? "empty" : d.commits + " commits · " + ago(d.last_ts)}</i>` : "") + (t.w > 40 && t.h > 20 && glyphs(d) ? `<span class="g">${glyphs(d)}</span>` : "");
+      el.setAttribute("aria-label", `${d.name}, ${CLS[d.cls].label}`);
+      el.onmousemove = e => showTip(e, tipHtml(d)); el.onmouseleave = hideTip; el.onclick = () => openRepo(d.id);
+      box.appendChild(el);
+    });
+  });
+}
+function viewMap() {
+  const rs = visible(); const att = rs.filter(d => d.attention.length).length;
+  const leg = st.color === "class"
+    ? ORDER.map(c => `<span class="ramp"><span class="sw" style="background:var(${CLS[c].v})"></span>${esc(CLS[c].label)}</span>`).join("")
+    : [1,2,3,4,5].map(i => `<span class="ramp"><span class="sw" style="background:var(--f${i})"></span>${AGE_LABEL[i]}</span>`).join("");
+  $("#view").innerHTML = `
+  <div class="cards">
+    <div class="card"><div class="k">Repos shown</div><div class="v">${rs.length}</div><div class="s">of ${st.repos.length} managed</div></div>
+    <div class="card"><div class="k">Need attention</div><div class="v">${att}</div><div class="s">dirty, unpushed, behind or no remote</div></div>
+    <div class="card"><div class="k">Commits</div><div class="v">${rs.reduce((s,d)=>s+d.commits,0).toLocaleString()}</div><div class="s">across shown repos</div></div>
+    <div class="card"><div class="k">Last scan</div><div class="v">${ago(st.now)}</div><div class="s">use Rescan for a fresh read</div></div>
+  </div>
+  <div class="row">
+    <label class="muted">Size by <select id="selSize"><option value="commits">commit count</option><option value="disk">disk size</option><option value="equal">equal</option></select></label>
+    <label class="muted">Color by <select id="selColor"><option value="class">repo class</option><option value="fresh">freshness of last commit</option></select></label>
+    <span class="sp"></span>
+    ${["attention","noremote"].map(f => `<button class="chip ${st.only.has(f)?"on":""}" data-only="${f}">${f==="attention"?"needs attention":"no remote"}</button>`).join("")}
+    <span class="legend">${leg}</span>
+  </div>
+  <div id="tm"></div>
+  <p class="muted small">Tile glyphs: ● uncommitted changes · ↑ unpushed · ↓ behind upstream · ∅ no remote. Click a tile for details. Every tile is also a row in the Repos tab.</p>`;
+  $("#selSize").value = st.size; $("#selColor").value = st.color;
+  $("#selSize").onchange = e => { st.size = e.target.value; drawMap(); };
+  $("#selColor").onchange = e => { st.color = e.target.value; viewMap(); };
+  document.querySelectorAll("[data-only]").forEach(b => b.onclick = () => { const f = b.dataset.only; st.only.has(f) ? st.only.delete(f) : st.only.add(f); viewMap(); });
+  drawMap();
+}
+
+/* ---------- repos table ---------- */
+function viewRepos() {
+  const rs = visible().slice(); const {k, dir} = st.sort;
+  const val = d => k === "name" ? d.name.toLowerCase() : k === "cls" ? ORDER.indexOf(d.cls) : k === "status" ? d.attention.length : k === "bundle" ? (d.bundle_ts||0) : (d[k] ?? 0);
+  rs.sort((a,b) => (val(a) > val(b) ? 1 : val(a) < val(b) ? -1 : 0) * dir || a.name.localeCompare(b.name));
+  const th = (key, lab) => `<th data-k="${key}" aria-sort="${st.sort.k===key ? (dir>0?"ascending":"descending") : "none"}">${lab}${st.sort.k===key ? (dir>0?" ▲":" ▼") : ""}</th>`;
+  $("#view").innerHTML = `
+  <div class="row">${ORDER.map(c => `<button class="chip ${st.only.has(c)?"on":""}" data-only="${c}"><span class="dot" style="background:var(${CLS[c].v})"></span>${esc(CLS[c].label)}</button>`).join("")}
+    ${["attention","noremote"].map(f => `<button class="chip ${st.only.has(f)?"on":""}" data-only="${f}">${f==="attention"?"needs attention":"no remote"}</button>`).join("")}
+    <span class="muted small">${rs.length} of ${st.repos.length}</span></div>
+  <table><thead><tr>${th("name","Repo")}${th("cls","Class")}<th>Branch</th>${th("status","Status")}${th("last_ts","Last commit")}${th("commits","Commits")}${th("size_kb","Size")}${th("bundle","Backup")}<th>Last message</th></tr></thead>
+  <tbody>${rs.map(d => `<tr tabindex="0" data-id="${esc(d.id)}"><td><b>${esc(d.name)}</b></td>
+    <td><span class="dot" style="background:var(${CLS[d.cls].v})"></span> ${esc(CLS[d.cls].label)}</td><td>${esc(d.branch)}</td><td>${statusChips(d)}</td>
+    <td>${ago(d.last_ts)}</td><td>${d.commits}</td><td>${kb(d.size_kb)}</td>
+    <td>${d.bundle_ts ? ago(d.bundle_ts) + (d.on_share ? " · shared copy" : "") : (d.empty ? "—" : "none")}</td><td class="wrap">${esc(d.last_msg)}</td></tr>`).join("")}</tbody></table>`;
+  document.querySelectorAll("th[data-k]").forEach(h => h.onclick = () => { const kk = h.dataset.k; st.sort = {k:kk, dir: st.sort.k === kk ? -st.sort.dir : (kk==="name"||kk==="cls"?1:-1)}; viewRepos(); });
+  document.querySelectorAll("tr[data-id]").forEach(r => { r.onclick = () => openRepo(r.dataset.id); r.onkeydown = e => { if (e.key === "Enter") openRepo(r.dataset.id); }; });
+  document.querySelectorAll("[data-only]").forEach(b => b.onclick = () => { const f = b.dataset.only; st.only.has(f) ? st.only.delete(f) : st.only.add(f); viewRepos(); });
+}
+
+/* ---------- minimal safe markdown ---------- */
+function md(src) {
+  const lines = String(src||"").split("\n"); let out = "", inCode = false, inList = false, para = [];
+  const inline = t => esc(t).replace(/`([^`]+)`/g,"<code>$1</code>").replace(/\*\*([^*]+)\*\*/g,"<b>$1</b>");
+  const flush = () => { if (para.length) { out += "<p>" + inline(para.join(" ")) + "</p>"; para = []; } };
+  const endList = () => { if (inList) { out += "</ul>"; inList = false; } };
+  for (const l of lines) {
+    if (l.startsWith("```")) { flush(); endList(); out += inCode ? "</pre>" : "<pre>"; inCode = !inCode; continue; }
+    if (inCode) { out += esc(l) + "\n"; continue; }
+    let m;
+    if ((m = l.match(/^(#{1,3})\s+(.*)/))) { flush(); endList(); out += `<h${m[1].length}>${inline(m[2])}</h${m[1].length}>`; }
+    else if ((m = l.match(/^\s*[-*]\s+(.*)/))) { flush(); if (!inList) { out += "<ul>"; inList = true; } out += "<li>" + inline(m[1]) + "</li>"; }
+    else if (l.startsWith("|")) { flush(); endList(); out += `<pre style="margin:0">${esc(l)}</pre>`; }
+    else if (l.startsWith(">")) { flush(); endList(); out += `<blockquote>${inline(l.replace(/^>\s?/,""))}</blockquote>`; }
+    else if (!l.trim()) { flush(); endList(); }
+    else para.push(l.trim());
+  }
+  flush(); endList(); if (inCode) out += "</pre>"; return out;
+}
+
+/* ---------- drawer ---------- */
+async function openRepo(id) {
+  st.sel = id; st.dtab = "readme"; $("#drawer").classList.add("open"); $("#drawer").innerHTML = '<div class="empty">Loading…</div>';
+  history.replaceState(null, "", "#" + st.tab + "&repo=" + id);
+  if (st.tab === "map") drawMap();
+  try { st.det = await api("/api/repo?id=" + encodeURIComponent(id)); renderDrawer(); } catch (e) { $("#drawer").innerHTML = `<div class="empty">${esc(e.message)}</div>`; }
+}
+function closeDrawer() { st.sel = null; $("#drawer").classList.remove("open"); if (st.tab === "map") drawMap(); history.replaceState(null, "", "#" + st.tab); }
+function renderDrawer() {
+  const d = st.det; if (!d) return;
+  const bk = d.empty ? "nothing to back up" : d.bundle_ts ? `bundle ${ago(d.bundle_ts)}${d.on_share ? " · also on a shared destination" : ""}` : "no bundle yet (run Sync all)";
+  const pullDisabled = !d.remote || d.dirty || d.ahead;
+  $("#drawer").innerHTML = `
+  <div class="dh"><div class="row" style="margin:0 0 6px"><span class="chip"><span class="dot" style="background:var(${CLS[d.cls].v})"></span>${esc(CLS[d.cls].label)}</span>${d.pull_only ? '<span class="chip" title="push URL disabled">pull-only</span>' : ""}<span class="sp"></span><button id="dClose" aria-label="Close details">✕</button></div>
+    <h2>${esc(d.name)}</h2>
+    <div class="small muted" style="word-break:break-all">${esc(d.path)} <button class="small" id="cpPath" style="padding:0 6px">copy</button></div>
+    <div class="row" style="margin:8px 0 4px">${statusChips(d)}<span class="chip">branch ${esc(d.branch)}</span>${d.remote ? `<span class="chip" title="${esc(d.remote)}">${esc(d.remote.replace(/^https?:\/\//,"").slice(0,48))}</span>` : ""}</div>
+    <div class="small muted">Backup: ${esc(bk)}</div>
+    <div class="row" style="margin:10px 0 0"><button data-a="open-folder">Open folder</button><button data-a="open-terminal">Terminal here</button>
+      <button data-a="open-github" ${d.github ? "" : "disabled"}>GitHub ↗</button><button data-a="fetch" ${d.remote ? "" : "disabled"}>Fetch</button>
+      <button data-a="pull" ${pullDisabled ? "disabled" : ""} title="${pullDisabled ? "needs a remote, a clean tree and no unpushed commits" : "fast-forward only"}">Pull (ff-only)</button></div>
+  </div>
+  <div class="tabs" role="tablist">${["readme:README","commits:Commits","files:Files","branches:Branches"].map(x => { const [k,l] = x.split(":"); return `<button role="tab" data-d="${k}" aria-selected="${st.dtab===k}">${l}</button>`; }).join("")}</div>
+  <div class="db" id="dbody"></div>`;
+  $("#dClose").onclick = closeDrawer;
+  $("#cpPath").onclick = () => navigator.clipboard?.writeText(d.path);
+  document.querySelectorAll("[data-a]").forEach(b => b.onclick = async () => { try { const r = await post({action:b.dataset.a, repo:d.id}); if (r.error) toast(r.error); else if (r.job) watchJob(r.job, b.dataset.a + " " + d.name, () => refresh(true)); } catch(e) { toast(e.message); } });
+  document.querySelectorAll("[data-d]").forEach(b => b.onclick = () => { st.dtab = b.dataset.d; renderDrawer(); });
+  drawerBody();
+}
+function drawerBody() {
+  const d = st.det, b = $("#dbody"); if (!b) return;
+  if (st.dtab === "readme") b.innerHTML = d.readme ? `<div class="md">${md(d.readme)}</div>` : '<div class="empty">No README.</div>';
+  else if (st.dtab === "commits") b.innerHTML = d.commits_list.length ? d.commits_list.map(c => `<div class="cm"><span class="h">${esc(c.h)}</span><span>${esc(c.s)}</span><span class="small muted">${esc(c.a)} · ${ago(+c.ts)}</span></div>`).join("") : '<div class="empty">No commits.</div>';
+  else if (st.dtab === "branches") b.innerHTML = d.branches_list.length ? d.branches_list.map(x => `<div class="cm" style="grid-template-columns:1fr auto"><span style="font:12px ui-monospace,monospace;word-break:break-all">${esc(x.n)}</span><span class="small muted">${ago(+x.ts)}</span></div>`).join("") : '<div class="empty">No branches.</div>';
+  else {
+    b.innerHTML = `<input type="text" id="ff" placeholder="Filter ${d.tree.length}${d.tree.length>=3000?"+":""} files…" aria-label="Filter files"><div class="ft" id="fl" style="margin:8px 0"></div><div id="fv"></div>`;
+    const draw = () => { const f = $("#ff").value.toLowerCase(); const fl = d.tree.filter(p => p.toLowerCase().includes(f)).slice(0, 300);
+      $("#fl").innerHTML = fl.map(p => `<div data-p="${esc(p)}">${esc(p)}</div>`).join("") + (fl.length === 300 ? '<div class="muted">… refine the filter</div>' : "");
+      document.querySelectorAll("#fl [data-p]").forEach(e => e.onclick = async () => { try { const r = await api(`/api/file?id=${encodeURIComponent(d.id)}&path=${encodeURIComponent(e.dataset.p)}`);
+        $("#fv").innerHTML = `<div class="small muted" style="margin:6px 0">${esc(r.path)}${r.truncated ? " (truncated)" : ""}</div>` + (r.binary ? '<div class="empty">Binary file</div>' : `<pre class="code">${esc(r.text)}</pre>`); } catch(err) { toast(err.message); } }); };
+    $("#ff").oninput = draw; draw();
+  }
+}
+
+/* ---------- jobs / console ---------- */
+function toast(m) { $("#console").classList.add("open"); $("#cTitle").textContent = "Notice"; $("#cState").textContent = ""; $("#cOut").textContent = m; }
+async function watchJob(id, label, done) {
+  $("#console").classList.add("open"); $("#cTitle").textContent = label; $("#cState").textContent = "running…"; $("#cOut").textContent = "";
+  for (;;) { await new Promise(r => setTimeout(r, 700)); let j; try { j = await api("/api/job/" + id); } catch(e) { $("#cState").textContent = "lost"; return; }
+    $("#cOut").textContent = j.out || ""; $("#cOut").scrollTop = 1e9;
+    if (j.done) { $("#cState").textContent = j.rc === 0 ? "✓ finished" : "✗ exit " + j.rc; done && done(j); return; } }
+}
+$("#cClose").onclick = () => $("#console").classList.remove("open");
+async function runAction(body, label, done) { try { const r = await post(body); if (r.error) toast(r.error); else watchJob(r.job, label, done); } catch(e) { toast(e.message); } }
+
+/* ---------- shell ---------- */
+async function refresh(force) {
+  const r = await api("/api/repos" + (force ? "?refresh=1" : "")); st.repos = r.repos; st.now = r.now; ORDER = r.classes.map(c => c.id); CLS = Object.fromEntries(r.classes.map((c, i) => [c.id, {label: c.label, v: "--c-" + Math.min(i + 1, 4), note: c.pull_only ? "pull-only" : ""}])); render();
+  if (st.sel) { try { st.det = await api("/api/repo?id=" + encodeURIComponent(st.sel)); renderDrawer(); } catch(e) {} }
+}
+function render() {
+  document.querySelectorAll("#nav button").forEach(b => b.setAttribute("aria-selected", b.dataset.tab === st.tab));
+  const sc = $("#view").scrollTop;
+  Promise.resolve(({map:viewMap, repos:viewRepos})[st.tab]()).then(() => { $("#view").scrollTop = sc; }).catch(e => toast(e.message));
+}
+document.querySelectorAll("#nav button").forEach(b => b.onclick = () => { st.tab = b.dataset.tab; history.replaceState(null, "", "#" + st.tab); render(); });
+$("#q").oninput = e => { st.q = e.target.value; st.tab === "map" ? drawMap() : render(); };
+$("#btnRefresh").onclick = () => { refresh(true); };
+$("#btnSync").onclick = () => runAction({action:"fleet", sub:"all"}, "repo-fleet all", () => refresh(true));
+$("#btnTheme").onclick = () => { const cur = document.documentElement.dataset.theme || (matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light");
+  const n = cur === "dark" ? "light" : "dark"; document.documentElement.dataset.theme = n; tryLS("nav-theme", n); render(); };
+addEventListener("keydown", e => { if (e.key === "/" && document.activeElement.tagName !== "INPUT" && document.activeElement.tagName !== "TEXTAREA") { e.preventDefault(); $("#q").focus(); } if (e.key === "Escape") { if ($("#drawer").classList.contains("open")) closeDrawer(); else $("#console").classList.remove("open"); } });
+addEventListener("resize", () => st.tab === "map" && drawMap());
+const th = tryLS("nav-theme"); if (th) document.documentElement.dataset.theme = th;
+const hs = location.hash.slice(1).split("&"); if (["map","repos"].includes(hs[0])) st.tab = hs[0];
+refresh(false).then(() => { const r = (hs.find(x => x.startsWith("repo=")) || "").slice(5); if (r) openRepo(decodeURIComponent(r)); }).catch(e => toast(e.message));
+setInterval(() => { const a = document.activeElement; if (!document.hidden && (st.tab === "map" || st.tab === "repos") && !(a && (a.tagName === "INPUT" || a.tagName === "TEXTAREA") && a.id !== "q")) refresh(false).catch(()=>{}); }, 60000);
+</script>
+</body>
+</html>
