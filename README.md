@@ -1,6 +1,6 @@
 # fleet-dashboard
 
-A local web dashboard for a [`repo-fleet`](../repo-fleet) configuration: see every repository you manage at a
+A local web dashboard for a [`repo-fleet`](https://github.com/MC-intel/repo-fleet) configuration: see every repository you manage at a
 glance, drill into one, and run the safe operations without leaving the browser. No build step, no
 third-party packages (Python standard library + one 30 KB HTML file).
 
@@ -18,7 +18,7 @@ third-party packages (Python standard library + one 30 KB HTML file).
 ## Try it in 30 seconds
 
 ```sh
-pip install ../repo-fleet .                     # or: export PYTHONPATH=src:../repo-fleet/src
+ pip install git+https://github.com/MC-intel/repo-fleet .   # or: export PYTHONPATH=src:../repo-fleet/src
 python3 examples/make_demo_fleet.py /tmp/demo    # 15 fictional repos
 python3 -m fleet_dashboard -c /tmp/demo/config.toml
 # open the URL it prints (it contains the one-time token)
