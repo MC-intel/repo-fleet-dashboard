@@ -179,7 +179,7 @@ const tip = $("#tip");
 function showTip(e, html) { tip.innerHTML = html; tip.style.display = "block"; const w = tip.offsetWidth, h = tip.offsetHeight;
   tip.style.left = Math.min(e.clientX + 14, innerWidth - w - 8) + "px"; tip.style.top = Math.min(e.clientY + 14, innerHeight - h - 8) + "px"; }
 const hideTip = () => tip.style.display = "none";
-const tipHtml = d => `<b>${esc(d.name)}</b> · ${CLS[d.cls].label}<br>${d.empty ? "empty repository" : `${d.commits} commits · ${kb(d.size_kb)} · ${d.branches} refs<br>last: ${ago(d.last_ts)} — ${esc((d.last_msg||"").slice(0,70))}`}<br>${esc([d.dirty&&d.dirty+" changed", d.ahead&&"↑"+d.ahead, d.behind&&"↓"+d.behind, !d.remote&&(d.bundle_only?"bundle-only":"no remote")].filter(Boolean).join(" · ") || "clean")}`;
+const tipHtml = d => `<b>${esc(d.name)}</b> · ${CLS[d.cls].label}<br>${d.empty ? "empty repository" : `${d.commits} commits · ${kb(d.size_kb)} · ${d.branches} refs<br>last: ${ago(d.last_ts)} — ${esc((d.last_msg||"").slice(0,70))}`}<br>${esc([d.dirty&&d.dirty+" changed", d.ahead&&"↑"+d.ahead, d.behind&&"↓"+d.behind, !d.remote&&(d.local_only?"local only":"no remote")].filter(Boolean).join(" · ") || "clean")}`;
 
 /* ---------- treemap ---------- */
 function squarify(items, x, y, w, h) {
